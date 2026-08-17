@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  keepPreviousData,
-} from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useDebouncedCallback } from "use-debounce";
 
 import SearchBox from "../SearchBox/SearchBox";
@@ -13,12 +8,7 @@ import NoteList from "../NoteList/NoteList";
 import Modal from "../Modal/Modal";
 import NoteForm from "../NoteForm/NoteForm";
 
-import {
-  fetchNotes,
-  createNote,
-  deleteNote,
-  type CreateNoteParams,
-} from "../../services/noteService";
+import { fetchNotes } from "../../services/noteService";
 
 import css from "./App.module.css";
 
@@ -28,37 +18,20 @@ export default function App() {
   const [inputValue, setInputValue] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
 
-  const queryClient = useQueryClient();
-
-  const handleSearchDebounced = useDebouncedCallback((value: string) => {
-    setSearchQuery(value);
+  const handleSearchDebounced = useDebouncedCallback((val: string) => {
+    setSearchQuery(val);
     setPage(1);
   }, 300);
 
-  const handleInputChange = (value: string) => {
-    setInputValue(value);
-    handleSearchDebounced(value);
+  const handleInputChange = (val: string) => {
+    setInputValue(val);
+    handleSearchDebounced(val);
   };
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["notes", page, searchQuery],
     queryFn: () => fetchNotes(page, 12, searchQuery),
     placeholderData: keepPreviousData,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: (newNote: CreateNoteParams) => createNote(newNote),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-      setIsModalOpen(false);
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteNote(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-    },
   });
 
   const notes = data?.notes || [];
@@ -75,7 +48,7 @@ export default function App() {
         {totalPages > 1 && (
           <Pagination
             pageCount={totalPages}
-            forcePage={page - 1}
+            page={page}
             onPageChange={(selectedPage) => setPage(selectedPage)}
           />
         )}
@@ -91,20 +64,11 @@ export default function App() {
       {isLoading && <p>Loading notes...</p>}
       {isError && <p>Failed to load notes.</p>}
 
-      {notes.length > 0 && !isLoading && !isError && (
-        <NoteList
-          notes={notes}
-          onDelete={(id) => deleteMutation.mutate(id)}
-        />
-      )}
+      {notes.length > 0 && !isLoading && !isError && <NoteList notes={notes} />}
 
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm
-            onSubmit={(values) => createMutation.mutate(values)}
-            onCancel={() => setIsModalOpen(false)}
-            isSubmitting={createMutation.isPending}
-          />
+          <NoteForm onClose={() => setIsModalOpen(false)} />
         </Modal>
       )}
     </div>

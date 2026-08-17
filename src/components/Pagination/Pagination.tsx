@@ -13,20 +13,20 @@ const ReactPaginate = (
 
 interface PaginationProps {
   pageCount: number;
-  forcePage: number;
-  onPageChange: (selectedPage: number) => void;
+  page: number; // 1-індексована поточна сторінка
+  onPageChange: (selectedPage: number) => void; // Повертає 1-індексовану сторінку
 }
 
 export default function Pagination({
   pageCount,
-  forcePage,
+  page,
   onPageChange,
 }: PaginationProps) {
   return (
     <ReactPaginate
       pageCount={pageCount}
-      forcePage={forcePage}
-      onPageChange={({ selected }) => onPageChange(selected + 1)}
+      forcePage={page - 1} // Перетворення 1-індексації в 0-індексацію для біблiотеки
+      onPageChange={({ selected }) => onPageChange(selected + 1)} // Перетворення назад у 1-індексацію
       pageRangeDisplayed={5}
       marginPagesDisplayed={1}
       containerClassName={css.pagination}
